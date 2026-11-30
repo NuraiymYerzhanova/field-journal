@@ -2,19 +2,15 @@
    Field Journal — app.js
    Hand-written vanilla JavaScript. No frameworks, no libraries.
 
-   Week 1 responsibilities:
-     1. Register the service worker (enables offline + install).
-     2. A tiny hash-based router that renders 3 views.
-     3. Show an offline/online banner.
+   Week 1: installable shell, 3 views, offline service worker.
+   Week 2: save text entries with IndexedDB (db.js) and list them.
 
-   Features such as the camera, geolocation and saving entries
-   are added in the following weeks (see the README roadmap).
+   Camera (week 3) and geolocation (week 4) are added next.
    =========================================================== */
 
 'use strict';
 
 /* ---------- 1. Service worker registration ---------- */
-// The service worker is what lets the app work offline and be installed.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js')
@@ -23,35 +19,45 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+/* ---------- Small helpers ---------- */
+// Escape user text before putting it into HTML (prevents broken markup).
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// Turn a timestamp into a friendly date + time.
+function formatDate(ts) {
+  try {
+    return new Date(ts).toLocaleString(undefined, {
+      day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  } catch (e) { return ''; }
+}
+
 /* ---------- 2. View templates ---------- */
-// Each view is a function that returns an HTML string. Keeping them
-// as small functions makes the flow between views easy to follow.
 var views = {
+  // Home shows a container that is filled asynchronously from IndexedDB.
   home: function () {
     return (
       '<h2>My Journal</h2>' +
-      '<div class="empty card">' +
-        '<span class="big">📓</span>' +
-        '<p>No entries yet.</p>' +
-        '<p>Soon you will be able to capture a note with a photo and your location.</p>' +
-        '<a class="btn" href="#/new">Create your first entry</a>' +
-      '</div>'
+      '<div id="entries"><p class="muted-note">Loading entries…</p></div>'
     );
   },
 
+  // New Entry is a working form that saves a text note.
   new: function () {
     return (
       '<h2>New Entry</h2>' +
-      '<div class="card">' +
-        '<span class="badge">Coming in week 2–3</span>' +
-        '<p class="lead">This screen will let you:</p>' +
-        '<ul class="feature-list">' +
-          '<li>Write a short note</li>' +
-          '<li>📷 Take a photo with the device camera</li>' +
-          '<li>📍 Tag the entry with your current location (geolocation)</li>' +
-          '<li>Save it on the device so it is available offline</li>' +
-        '</ul>' +
-      '</div>'
+      '<form id="entry-form" class="card">' +
+        '<label class="field-label" for="note">Your note</label>' +
+        '<textarea id="note" class="input" rows="5" maxlength="500" ' +
+          'placeholder="What happened? Where are you?" required></textarea>' +
+        '<p class="form-hint">📷 Photo and 📍 location are added in weeks 3–4.</p>' +
+        '<button class="btn" type="submit">Save entry</button>' +
+      '</form>'
     );
   },
 
@@ -75,13 +81,73 @@ var views = {
   }
 };
 
-/* ---------- 3. Router ---------- */
-// Maps a URL hash to one of the views above.
-var routes = {
-  '#/': 'home',
-  '#/new': 'new',
-  '#/about': 'about'
-};
+/* ---------- 3. Home: load and render entries from IndexedDB ---------- */
+function renderEntries() {
+  var box = document.getElementById('entries');
+  if (!box) return;
+
+  window.JournalDB.getAllEntries().then(function (entries) {
+    if (!entries.length) {
+      box.innerHTML =
+        '<div class="empty card">' +
+          '<span class="big">📓</span>' +
+          '<p>No entries yet.</p>' +
+          '<a class="btn" href="#/new">Create your first entry</a>' +
+        '</div>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      html +=
+        '<article class="card entry">' +
+          '<p class="entry-note">' + escapeHtml(e.note) + '</p>' +
+          '<div class="entry-meta">' +
+            '<span class="entry-date">' + escapeHtml(formatDate(e.createdAt)) + '</span>' +
+            '<button class="link-danger" data-delete="' + e.id + '">Delete</button>' +
+          '</div>' +
+        '</article>';
+    }
+    box.innerHTML = html;
+
+    // Wire up the delete buttons.
+    var buttons = box.querySelectorAll('[data-delete]');
+    for (var j = 0; j < buttons.length; j++) {
+      buttons[j].addEventListener('click', function () {
+        var id = Number(this.getAttribute('data-delete'));
+        if (confirm('Delete this entry?')) {
+          window.JournalDB.deleteEntry(id).then(renderEntries);
+        }
+      });
+    }
+  }).catch(function (err) {
+    box.innerHTML = '<p class="muted-note">Could not load entries: ' + escapeHtml(err.message || err) + '</p>';
+  });
+}
+
+/* ---------- 4. New Entry: handle the form submit ---------- */
+function wireEntryForm() {
+  var form = document.getElementById('entry-form');
+  if (!form) return;
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var note = document.getElementById('note').value.trim();
+    if (!note) return;
+
+    window.JournalDB.addEntry({ note: note, createdAt: Date.now() })
+      .then(function () {
+        window.location.hash = '#/'; // go back to the list
+      })
+      .catch(function (err) {
+        alert('Could not save: ' + (err.message || err));
+      });
+  });
+}
+
+/* ---------- 5. Router ---------- */
+var routes = { '#/': 'home', '#/new': 'new', '#/about': 'about' };
 
 function render() {
   var hash = window.location.hash || '#/';
@@ -89,9 +155,12 @@ function render() {
 
   var viewEl = document.getElementById('view');
   viewEl.innerHTML = views[name]();
-  viewEl.focus(); // move focus for accessibility on view change
+  viewEl.focus();
 
-  // Highlight the active tab in the bottom bar
+  // Run per-view setup after the HTML is in the page.
+  if (name === 'home') renderEntries();
+  if (name === 'new') wireEntryForm();
+
   var tabs = document.querySelectorAll('.tab');
   for (var i = 0; i < tabs.length; i++) {
     tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === name);
@@ -101,14 +170,10 @@ function render() {
 window.addEventListener('hashchange', render);
 window.addEventListener('load', render);
 
-/* ---------- 4. Online / offline indicator ---------- */
+/* ---------- 6. Online / offline indicator ---------- */
 function updateConnection() {
   var banner = document.getElementById('connection-banner');
-  if (navigator.onLine) {
-    banner.hidden = true;
-  } else {
-    banner.hidden = false;
-  }
+  banner.hidden = !!navigator.onLine;
 }
 window.addEventListener('online', updateConnection);
 window.addEventListener('offline', updateConnection);

@@ -5,7 +5,7 @@ A personal **field journal** built as an installable Progressive Web App (PWA) u
 the PWA (manifest, service worker, caching, native-feature access) is written by hand.
 
 > **Course:** Development of Progressive Mobile Applications L1 — WTI.SIE.IN.7014
-> **Status:** Week 1 — project foundation (installable shell + offline app shell)
+> **Status:** Week 2 — on-device storage (create & list journal entries with IndexedDB)
 
 **Live app:** _added in a later week (GitHub Pages — HTTPS deploy)_
 **Repository:** https://github.com/NuraiymYerzhanova/field-journal
@@ -90,9 +90,10 @@ reload.
 
 ## Weekly roadmap (visible progress)
 
-- **Week 1 — foundation (this commit):** project structure, installable manifest, icons,
+- **Week 1 — foundation (done):** project structure, installable manifest, icons,
   responsive app shell with the 3 views, basic offline service worker, offline indicator, README.
-- **Week 2 — data + New Entry:** write and save text entries with **IndexedDB**; list them on the home view.
+- **Week 2 — data + New Entry (done):** write and save text entries with **IndexedDB** (`src/js/db.js`);
+  list them newest-first on the home view, with delete. Works offline.
 - **Week 3 — camera:** take and attach a photo to an entry.
 - **Week 4 — geolocation:** tag entries with location; show it on the entry.
 - **Week 5 — polish:** responsiveness, accessibility, **Lighthouse** performance pass, deploy to HTTPS (GitHub Pages).
@@ -111,6 +112,7 @@ field-journal/
     ├── css/
     │   └── styles.css        # Responsive, hand-written styles
     ├── js/
-    │   └── app.js            # Router, SW registration, offline indicator
+    │   ├── app.js            # Router, SW registration, UI, offline indicator
+    │   └── db.js             # IndexedDB wrapper (save/list/delete entries)
     └── icons/                # PWA icons (192, 512, maskable, apple-touch)
 ```

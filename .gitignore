@@ -8,3 +8,6 @@ desktop.ini
 # Node (only if you later add tooling)
 node_modules/
 npm-debug.log*
+
+# Local-only documents (not part of the app)
+*.docx

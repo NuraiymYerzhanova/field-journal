@@ -114,6 +114,52 @@ ul.feature-list li { color: var(--muted); margin: 4px 0; }
 }
 .btn:active { transform: translateY(1px); }
 
+/* ---- New Entry form ---- */
+.field-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.input {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+.form-hint { font-size: .85rem; margin: 10px 0 14px; }
+
+/* ---- Entry cards ---- */
+.entry-note { color: var(--text); white-space: pre-wrap; margin: 0 0 10px; }
+.entry-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.entry-date { font-size: .8rem; color: var(--muted); }
+.muted-note { color: var(--muted); }
+.link-danger {
+  background: none;
+  border: none;
+  color: #dc2626;
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.link-danger:hover { text-decoration: underline; }
+
 /* ---- Bottom tab bar ---- */
 .tabbar {
   position: fixed;
