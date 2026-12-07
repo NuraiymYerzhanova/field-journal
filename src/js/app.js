@@ -4,8 +4,9 @@
 
    Week 1: installable shell, 3 views, offline service worker.
    Week 2: save text entries with IndexedDB (db.js) and list them.
+   Week 3: attach a photo from the device CAMERA (camera.js).
 
-   Camera (week 3) and geolocation (week 4) are added next.
+   Geolocation (week 4) is added next.
    =========================================================== */
 
 'use strict';
@@ -20,14 +21,12 @@ if ('serviceWorker' in navigator) {
 }
 
 /* ---------- Small helpers ---------- */
-// Escape user text before putting it into HTML (prevents broken markup).
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-// Turn a timestamp into a friendly date + time.
 function formatDate(ts) {
   try {
     return new Date(ts).toLocaleString(undefined, {
@@ -39,7 +38,6 @@ function formatDate(ts) {
 
 /* ---------- 2. View templates ---------- */
 var views = {
-  // Home shows a container that is filled asynchronously from IndexedDB.
   home: function () {
     return (
       '<h2>My Journal</h2>' +
@@ -47,15 +45,30 @@ var views = {
     );
   },
 
-  // New Entry is a working form that saves a text note.
+  // New Entry: a note plus a photo captured from the camera.
   new: function () {
     return (
       '<h2>New Entry</h2>' +
       '<form id="entry-form" class="card">' +
         '<label class="field-label" for="note">Your note</label>' +
-        '<textarea id="note" class="input" rows="5" maxlength="500" ' +
+        '<textarea id="note" class="input" rows="4" maxlength="500" ' +
           'placeholder="What happened? Where are you?" required></textarea>' +
-        '<p class="form-hint">📷 Photo and 📍 location are added in weeks 3–4.</p>' +
+
+        '<div class="field-label">Photo</div>' +
+        // Live camera preview (shown only while the camera is on)
+        '<video id="cam" class="cam" playsinline hidden></video>' +
+        // Captured / chosen photo preview
+        '<img id="photo-preview" class="photo-preview" alt="Entry photo" hidden />' +
+        // Buttons
+        '<div class="cam-controls">' +
+          '<button type="button" id="open-cam" class="btn-outline">📷 Open camera</button>' +
+          '<button type="button" id="snap" class="btn-outline" hidden>Capture photo</button>' +
+          '<button type="button" id="retake" class="btn-outline" hidden>Retake</button>' +
+        '</div>' +
+        // Fallback file picker (used if the live camera is unavailable)
+        '<input type="file" id="file-cam" accept="image/*" capture="environment" hidden />' +
+        '<p class="form-hint">📍 Location is added in week 4.</p>' +
+
         '<button class="btn" type="submit">Save entry</button>' +
       '</form>'
     );
@@ -81,7 +94,7 @@ var views = {
   }
 };
 
-/* ---------- 3. Home: load and render entries from IndexedDB ---------- */
+/* ---------- 3. Home: load and render entries ---------- */
 function renderEntries() {
   var box = document.getElementById('entries');
   if (!box) return;
@@ -102,6 +115,8 @@ function renderEntries() {
       var e = entries[i];
       html +=
         '<article class="card entry">' +
+          // The photo is a data URL this app created, so it is safe to use as src.
+          (e.photo ? '<img class="entry-photo" src="' + e.photo + '" alt="Entry photo" />' : '') +
           '<p class="entry-note">' + escapeHtml(e.note) + '</p>' +
           '<div class="entry-meta">' +
             '<span class="entry-date">' + escapeHtml(formatDate(e.createdAt)) + '</span>' +
@@ -111,7 +126,6 @@ function renderEntries() {
     }
     box.innerHTML = html;
 
-    // Wire up the delete buttons.
     var buttons = box.querySelectorAll('[data-delete]');
     for (var j = 0; j < buttons.length; j++) {
       buttons[j].addEventListener('click', function () {
@@ -126,23 +140,86 @@ function renderEntries() {
   });
 }
 
-/* ---------- 4. New Entry: handle the form submit ---------- */
+/* ---------- 4. New Entry: note + camera photo ---------- */
 function wireEntryForm() {
   var form = document.getElementById('entry-form');
   if (!form) return;
 
+  var video    = document.getElementById('cam');
+  var preview  = document.getElementById('photo-preview');
+  var openBtn  = document.getElementById('open-cam');
+  var snapBtn  = document.getElementById('snap');
+  var retakeBtn= document.getElementById('retake');
+  var fileInput= document.getElementById('file-cam');
+
+  var photo = null; // the captured/chosen photo as a data URL
+
+  function showCaptured(dataUrl) {
+    photo = dataUrl;
+    preview.src = dataUrl;
+    preview.hidden = false;
+    video.hidden = true;
+    openBtn.hidden = true;
+    snapBtn.hidden = true;
+    retakeBtn.hidden = false;
+  }
+
+  function resetPhotoUI() {
+    photo = null;
+    preview.hidden = true;
+    preview.removeAttribute('src');
+    video.hidden = true;
+    snapBtn.hidden = true;
+    retakeBtn.hidden = true;
+    openBtn.hidden = false;
+    window.Camera.stop();
+  }
+
+  // Open camera (or fall back to the file picker).
+  openBtn.addEventListener('click', function () {
+    if (window.Camera.isSupported()) {
+      window.Camera.start(video).then(function () {
+        video.hidden = false;
+        openBtn.hidden = true;
+        snapBtn.hidden = false;
+      }).catch(function () {
+        // Permission denied or no camera: use the file picker instead.
+        fileInput.click();
+      });
+    } else {
+      fileInput.click();
+    }
+  });
+
+  // Capture a frame from the live camera.
+  snapBtn.addEventListener('click', function () {
+    var dataUrl = window.Camera.capture(video);
+    window.Camera.stop();
+    showCaptured(dataUrl);
+  });
+
+  // Start over.
+  retakeBtn.addEventListener('click', resetPhotoUI);
+
+  // Fallback: a photo chosen from the file picker.
+  fileInput.addEventListener('change', function () {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { showCaptured(reader.result); };
+    reader.readAsDataURL(file);
+  });
+
+  // Save the entry.
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     var note = document.getElementById('note').value.trim();
     if (!note) return;
 
-    window.JournalDB.addEntry({ note: note, createdAt: Date.now() })
-      .then(function () {
-        window.location.hash = '#/'; // go back to the list
-      })
-      .catch(function (err) {
-        alert('Could not save: ' + (err.message || err));
-      });
+    window.Camera.stop();
+    window.JournalDB.addEntry({ note: note, photo: photo, createdAt: Date.now() })
+      .then(function () { window.location.hash = '#/'; })
+      .catch(function (err) { alert('Could not save: ' + (err.message || err)); });
   });
 }
 
@@ -150,6 +227,9 @@ function wireEntryForm() {
 var routes = { '#/': 'home', '#/new': 'new', '#/about': 'about' };
 
 function render() {
+  // Always release the camera when leaving a view.
+  if (window.Camera) window.Camera.stop();
+
   var hash = window.location.hash || '#/';
   var name = routes[hash] || 'home';
 
@@ -157,7 +237,6 @@ function render() {
   viewEl.innerHTML = views[name]();
   viewEl.focus();
 
-  // Run per-view setup after the HTML is in the page.
   if (name === 'home') renderEntries();
   if (name === 'new') wireEntryForm();
 
