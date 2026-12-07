@@ -4,9 +4,10 @@
 
    Week 1: installable shell, 3 views, offline service worker.
    Week 2: save text entries with IndexedDB (db.js) and list them.
-   Week 3: attach a photo from the device CAMERA (camera.js).
-
-   Geolocation (week 4) is added next.
+   Week 3: attach a photo from the device CAMERA (camera.js), with
+           front/back camera switching.
+   Week 4: tag entries with GEOLOCATION (geo.js).
+   Week 5: install button and polish.
    =========================================================== */
 
 'use strict';
@@ -63,6 +64,7 @@ var views = {
         '<div class="cam-controls">' +
           '<button type="button" id="open-cam" class="btn-outline">📷 Open camera</button>' +
           '<button type="button" id="snap" class="btn-outline" hidden>Capture photo</button>' +
+          '<button type="button" id="switch-cam" class="btn-outline" hidden>🔄 Switch camera</button>' +
           '<button type="button" id="retake" class="btn-outline" hidden>Retake</button>' +
         '</div>' +
         // Fallback file picker (used if the live camera is unavailable)
@@ -157,6 +159,7 @@ function wireEntryForm() {
   var preview  = document.getElementById('photo-preview');
   var openBtn  = document.getElementById('open-cam');
   var snapBtn  = document.getElementById('snap');
+  var switchBtn= document.getElementById('switch-cam');
   var retakeBtn= document.getElementById('retake');
   var fileInput= document.getElementById('file-cam');
   var addLocBtn= document.getElementById('add-loc');
@@ -165,6 +168,12 @@ function wireEntryForm() {
   var photo = null;   // the captured/chosen photo as a data URL
   var geoLoc = null;  // the captured location { lat, lng, accuracy }
 
+  // Mirror the preview for the front ('user') camera, like a selfie view.
+  function applyMirror() {
+    if (window.Camera.getFacing() === 'user') video.classList.add('mirror');
+    else video.classList.remove('mirror');
+  }
+
   function showCaptured(dataUrl) {
     photo = dataUrl;
     preview.src = dataUrl;
@@ -172,6 +181,7 @@ function wireEntryForm() {
     video.hidden = true;
     openBtn.hidden = true;
     snapBtn.hidden = true;
+    switchBtn.hidden = true;
     retakeBtn.hidden = false;
   }
 
@@ -181,6 +191,7 @@ function wireEntryForm() {
     preview.removeAttribute('src');
     video.hidden = true;
     snapBtn.hidden = true;
+    switchBtn.hidden = true;
     retakeBtn.hidden = true;
     openBtn.hidden = false;
     window.Camera.stop();
@@ -189,10 +200,12 @@ function wireEntryForm() {
   // Open camera (or fall back to the file picker).
   openBtn.addEventListener('click', function () {
     if (window.Camera.isSupported()) {
-      window.Camera.start(video).then(function () {
+      window.Camera.start(video, 'environment').then(function () {
         video.hidden = false;
         openBtn.hidden = true;
         snapBtn.hidden = false;
+        switchBtn.hidden = false;
+        applyMirror();
       }).catch(function () {
         // Permission denied or no camera: use the file picker instead.
         fileInput.click();
@@ -200,6 +213,18 @@ function wireEntryForm() {
     } else {
       fileInput.click();
     }
+  });
+
+  // Switch between the back and front cameras.
+  switchBtn.addEventListener('click', function () {
+    switchBtn.disabled = true;
+    window.Camera.switchCamera(video)
+      .then(applyMirror)
+      .catch(function () {
+        // Only one camera available: keep the current one and apply its mirror state.
+        applyMirror();
+      })
+      .then(function () { switchBtn.disabled = false; });
   });
 
   // Capture a frame from the live camera.

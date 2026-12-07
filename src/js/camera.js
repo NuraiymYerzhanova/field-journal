@@ -7,6 +7,9 @@
    <canvas> and returns it as a compressed JPEG data URL that we can
    store in IndexedDB with the entry.
 
+   It can use either the back camera ('environment') or the front
+   camera ('user'), and switch between them while the preview is on.
+
    Purpose in the app: attach a photo to a journal entry.
 
    If the live camera is not available (older browser, or permission
@@ -18,17 +21,17 @@
 
 var Camera = (function () {
   var activeStream = null;
+  var facing = 'environment'; // 'environment' = back camera, 'user' = front
 
   // Is the live-camera API available in this browser?
   function isSupported() {
     return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
 
-  // Start the camera and show the preview inside the given <video>.
-  // Returns a Promise that resolves once the preview is playing.
-  function start(videoEl) {
+  // Internal: open a stream for the current facing mode and show it.
+  function openStream(videoEl) {
     return navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment' }, // prefer the back camera
+      video: { facingMode: facing },
       audio: false
     }).then(function (stream) {
       activeStream = stream;
@@ -36,6 +39,31 @@ var Camera = (function () {
       return videoEl.play();
     });
   }
+
+  // Start the camera. An optional facingMode ('environment' or 'user')
+  // chooses which camera to open; defaults to the back camera.
+  function start(videoEl, facingMode) {
+    facing = facingMode || 'environment';
+    return openStream(videoEl);
+  }
+
+  // Switch between the back and front cameras. Stops the current
+  // stream, flips the facing mode and reopens. If the other camera
+  // cannot be opened (e.g. a laptop with only one camera), it falls
+  // back to the camera that was working before.
+  function switchCamera(videoEl) {
+    var previous = facing;
+    stop();
+    facing = (facing === 'environment') ? 'user' : 'environment';
+    return openStream(videoEl).catch(function (err) {
+      facing = previous;         // revert
+      return openStream(videoEl) // reopen the one that worked
+        .then(function () { throw err; }); // still report that the switch failed
+    });
+  }
+
+  // Which camera is currently in use.
+  function getFacing() { return facing; }
 
   // Capture the current frame as a compressed JPEG data URL.
   function capture(videoEl) {
@@ -63,7 +91,14 @@ var Camera = (function () {
     }
   }
 
-  return { isSupported: isSupported, start: start, capture: capture, stop: stop };
+  return {
+    isSupported: isSupported,
+    start: start,
+    switchCamera: switchCamera,
+    getFacing: getFacing,
+    capture: capture,
+    stop: stop
+  };
 })();
 
 window.Camera = Camera;

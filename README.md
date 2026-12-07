@@ -24,7 +24,7 @@ internet connection**.
 
 | Feature | Real purpose in the app |
 |---|---|
-| **Camera** (`getUserMedia` / file capture) | Attach a photo to a journal entry — the visual record of the moment. |
+| **Camera** (`getUserMedia` / file capture) | Attach a photo to a journal entry — the visual record of the moment. Supports switching between the back and front camera. |
 | **Geolocation** (`navigator.geolocation`) | Tag each entry with the place it was created, so entries are tied to where they happened. |
 
 ### The three views (consistent flow)
@@ -109,8 +109,8 @@ Source** and choose **GitHub Actions**. After the next push, the live app is at
 - **Week 2 — data + New Entry (done):** write and save text entries with **IndexedDB** (`src/js/db.js`);
   list them newest-first on the home view, with delete. Works offline.
 - **Week 3 — camera (done):** take a photo with the device camera (`src/js/camera.js`, MediaDevices
-  `getUserMedia`) and attach it to an entry; shown as a thumbnail in the journal. Falls back to a
-  capture-enabled file picker where the live camera is unavailable.
+  `getUserMedia`), **switch between the back and front camera**, and attach it to an entry; shown as a
+  thumbnail in the journal. Falls back to a capture-enabled file picker where the live camera is unavailable.
 - **Week 4 — geolocation (done):** tag an entry with the current location (`src/js/geo.js`,
   `navigator.geolocation`); show it on the entry as a coordinates link that opens a map.
 - **Week 5 — polish & deploy (done):** an in-app **Install** button (uses `beforeinstallprompt`),

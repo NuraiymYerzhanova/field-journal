@@ -159,6 +159,8 @@ ul.feature-list li { color: var(--muted); margin: 4px 0; }
   background: #0f172a;
   margin-bottom: 10px;
 }
+/* Mirror the live preview when using the front camera (selfie view) */
+.cam.mirror { transform: scaleX(-1); }
 .cam-controls {
   display: flex;
   flex-wrap: wrap;
