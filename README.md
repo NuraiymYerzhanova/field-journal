@@ -5,9 +5,9 @@ A personal **field journal** built as an installable Progressive Web App (PWA) u
 the PWA (manifest, service worker, caching, native-feature access) is written by hand.
 
 > **Course:** Development of Progressive Mobile Applications L1 — WTI.SIE.IN.7014
-> **Status:** Week 4 — geolocation (tag each entry with its location and show it on a map)
+> **Status:** Week 5 — polish & deployment (installable, HTTPS on GitHub Pages)
 
-**Live app:** _added in a later week (GitHub Pages — HTTPS deploy)_
+**Live app:** https://nuraiymyerzhanova.github.io/field-journal/
 **Repository:** https://github.com/NuraiymYerzhanova/field-journal
 
 ---
@@ -86,6 +86,20 @@ Then open the URL in Chrome, and use **DevTools → Application** to see the man
 service worker and cached files. To test offline, tick **Offline** in that panel and
 reload.
 
+> The camera and geolocation need a **secure context** (HTTPS or `localhost`), so use the
+> local server above or the live HTTPS link rather than opening the file directly.
+
+---
+
+## Deployment (GitHub Pages, HTTPS)
+
+The app deploys automatically. The workflow in `.github/workflows/deploy.yml` publishes the
+`src/` folder to **GitHub Pages** over HTTPS on every push to `main`.
+
+**One-time setup:** in the repository, go to **Settings → Pages → Build and deployment →
+Source** and choose **GitHub Actions**. After the next push, the live app is at
+<https://nuraiymyerzhanova.github.io/field-journal/>.
+
 ---
 
 ## Weekly roadmap (visible progress)
@@ -99,7 +113,9 @@ reload.
   capture-enabled file picker where the live camera is unavailable.
 - **Week 4 — geolocation (done):** tag an entry with the current location (`src/js/geo.js`,
   `navigator.geolocation`); show it on the entry as a coordinates link that opens a map.
-- **Week 5 — polish:** responsiveness, accessibility, **Lighthouse** performance pass, deploy to HTTPS (GitHub Pages).
+- **Week 5 — polish & deploy (done):** an in-app **Install** button (uses `beforeinstallprompt`),
+  lazy-loaded entry photos, accessibility touches, and automatic **HTTPS deployment to GitHub Pages**
+  via a GitHub Actions workflow.
 
 ---
 
@@ -108,6 +124,8 @@ reload.
 ```
 field-journal/
 ├── README.md
+├── .github/workflows/
+│   └── deploy.yml            # Auto-deploy src/ to GitHub Pages (HTTPS)
 └── src/
     ├── index.html            # App shell + 3 views container
     ├── manifest.webmanifest  # Installability

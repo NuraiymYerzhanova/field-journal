@@ -7,6 +7,7 @@
 
   <title>Field Journal</title>
   <meta name="description" content="A personal field journal PWA. Capture notes with a photo and your location, even offline." />
+  <meta name="color-scheme" content="light" />
 
   <!-- PWA metadata: lets the browser offer "Add to Home Screen" -->
   <link rel="manifest" href="manifest.webmanifest" />
@@ -29,6 +30,8 @@
 
   <header class="app-header">
     <h1 class="app-title">Field&nbsp;Journal</h1>
+    <!-- Appears only when the browser says the app can be installed -->
+    <button id="install-btn" class="install-btn" type="button" hidden>Install</button>
   </header>
 
   <!-- The single place where each "view" is rendered. The router swaps its content. -->

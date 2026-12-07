@@ -45,6 +45,18 @@ html, body {
   z-index: 10;
 }
 .app-title { font-size: 1.15rem; margin: 0; font-weight: 600; letter-spacing: .3px; }
+.install-btn {
+  margin-left: auto;
+  background: #fff;
+  color: var(--teal-dark);
+  border: none;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.install-btn[hidden] { display: none; }
 
 /* ---- Offline banner ---- */
 .banner {

@@ -71,7 +71,7 @@ var views = {
         '<div class="field-label">Location</div>' +
         '<div class="loc-row">' +
           '<button type="button" id="add-loc" class="btn-outline">📍 Add my location</button>' +
-          '<span id="loc-status" class="loc-status muted-note">No location added.</span>' +
+          '<span id="loc-status" class="loc-status muted-note" aria-live="polite">No location added.</span>' +
         '</div>' +
 
         '<button class="btn" type="submit">Save entry</button>' +
@@ -121,7 +121,7 @@ function renderEntries() {
       html +=
         '<article class="card entry">' +
           // The photo is a data URL this app created, so it is safe to use as src.
-          (e.photo ? '<img class="entry-photo" src="' + e.photo + '" alt="Entry photo" />' : '') +
+          (e.photo ? '<img class="entry-photo" src="' + e.photo + '" alt="Entry photo" loading="lazy" />' : '') +
           '<p class="entry-note">' + escapeHtml(e.note) + '</p>' +
           (e.location ?
             '<p class="entry-loc">📍 <a href="' + window.Geo.mapLink(e.location) + '" ' +
@@ -281,3 +281,33 @@ function updateConnection() {
 window.addEventListener('online', updateConnection);
 window.addEventListener('offline', updateConnection);
 window.addEventListener('load', updateConnection);
+
+/* ---------- 7. "Install app" button ---------- */
+// The browser fires 'beforeinstallprompt' when the PWA can be installed.
+// We capture it and show our own Install button in the header.
+var deferredInstall = null;
+window.addEventListener('beforeinstallprompt', function (event) {
+  event.preventDefault();          // stop the default mini-infobar
+  deferredInstall = event;
+  var btn = document.getElementById('install-btn');
+  if (btn) btn.hidden = false;
+});
+
+window.addEventListener('load', function () {
+  var btn = document.getElementById('install-btn');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();      // show the real install dialog
+    deferredInstall.userChoice.then(function () {
+      deferredInstall = null;
+      btn.hidden = true;
+    });
+  });
+});
+
+// Once installed, hide the button.
+window.addEventListener('appinstalled', function () {
+  var btn = document.getElementById('install-btn');
+  if (btn) btn.hidden = true;
+});
