@@ -5,7 +5,7 @@ A personal **field journal** built as an installable Progressive Web App (PWA) u
 the PWA (manifest, service worker, caching, native-feature access) is written by hand.
 
 > **Course:** Development of Progressive Mobile Applications L1 — WTI.SIE.IN.7014
-> **Status:** Week 3 — camera (attach a photo from the device camera to each entry)
+> **Status:** Week 4 — geolocation (tag each entry with its location and show it on a map)
 
 **Live app:** _added in a later week (GitHub Pages — HTTPS deploy)_
 **Repository:** https://github.com/NuraiymYerzhanova/field-journal
@@ -97,7 +97,8 @@ reload.
 - **Week 3 — camera (done):** take a photo with the device camera (`src/js/camera.js`, MediaDevices
   `getUserMedia`) and attach it to an entry; shown as a thumbnail in the journal. Falls back to a
   capture-enabled file picker where the live camera is unavailable.
-- **Week 4 — geolocation:** tag entries with location; show it on the entry.
+- **Week 4 — geolocation (done):** tag an entry with the current location (`src/js/geo.js`,
+  `navigator.geolocation`); show it on the entry as a coordinates link that opens a map.
 - **Week 5 — polish:** responsiveness, accessibility, **Lighthouse** performance pass, deploy to HTTPS (GitHub Pages).
 
 ---
@@ -116,6 +117,7 @@ field-journal/
     ├── js/
     │   ├── app.js            # Router, SW registration, UI, offline indicator
     │   ├── db.js             # IndexedDB wrapper (save/list/delete entries)
-    │   └── camera.js         # Device camera capture (getUserMedia)
+    │   ├── camera.js         # Device camera capture (getUserMedia)
+    │   └── geo.js            # Geolocation (navigator.geolocation)
     └── icons/                # PWA icons (192, 512, maskable, apple-touch)
 ```

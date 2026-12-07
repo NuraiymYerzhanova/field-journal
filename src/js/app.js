@@ -67,7 +67,12 @@ var views = {
         '</div>' +
         // Fallback file picker (used if the live camera is unavailable)
         '<input type="file" id="file-cam" accept="image/*" capture="environment" hidden />' +
-        '<p class="form-hint">📍 Location is added in week 4.</p>' +
+
+        '<div class="field-label">Location</div>' +
+        '<div class="loc-row">' +
+          '<button type="button" id="add-loc" class="btn-outline">📍 Add my location</button>' +
+          '<span id="loc-status" class="loc-status muted-note">No location added.</span>' +
+        '</div>' +
 
         '<button class="btn" type="submit">Save entry</button>' +
       '</form>'
@@ -118,6 +123,9 @@ function renderEntries() {
           // The photo is a data URL this app created, so it is safe to use as src.
           (e.photo ? '<img class="entry-photo" src="' + e.photo + '" alt="Entry photo" />' : '') +
           '<p class="entry-note">' + escapeHtml(e.note) + '</p>' +
+          (e.location ?
+            '<p class="entry-loc">📍 <a href="' + window.Geo.mapLink(e.location) + '" ' +
+            'target="_blank" rel="noopener">' + escapeHtml(window.Geo.format(e.location)) + '</a></p>' : '') +
           '<div class="entry-meta">' +
             '<span class="entry-date">' + escapeHtml(formatDate(e.createdAt)) + '</span>' +
             '<button class="link-danger" data-delete="' + e.id + '">Delete</button>' +
@@ -151,8 +159,11 @@ function wireEntryForm() {
   var snapBtn  = document.getElementById('snap');
   var retakeBtn= document.getElementById('retake');
   var fileInput= document.getElementById('file-cam');
+  var addLocBtn= document.getElementById('add-loc');
+  var locStatus= document.getElementById('loc-status');
 
-  var photo = null; // the captured/chosen photo as a data URL
+  var photo = null;   // the captured/chosen photo as a data URL
+  var geoLoc = null;  // the captured location { lat, lng, accuracy }
 
   function showCaptured(dataUrl) {
     photo = dataUrl;
@@ -210,6 +221,19 @@ function wireEntryForm() {
     reader.readAsDataURL(file);
   });
 
+  // Capture the current location (geolocation).
+  addLocBtn.addEventListener('click', function () {
+    locStatus.textContent = 'Getting location…';
+    window.Geo.getCurrent().then(function (loc) {
+      geoLoc = loc;
+      locStatus.textContent = '📍 ' + window.Geo.format(loc) +
+        ' (±' + Math.round(loc.accuracy) + ' m)';
+    }).catch(function (err) {
+      geoLoc = null;
+      locStatus.textContent = 'Could not get location: ' + (err.message || 'permission denied');
+    });
+  });
+
   // Save the entry.
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -217,7 +241,7 @@ function wireEntryForm() {
     if (!note) return;
 
     window.Camera.stop();
-    window.JournalDB.addEntry({ note: note, photo: photo, createdAt: Date.now() })
+    window.JournalDB.addEntry({ note: note, photo: photo, location: geoLoc, createdAt: Date.now() })
       .then(function () { window.location.hash = '#/'; })
       .catch(function (err) { alert('Could not save: ' + (err.message || err)); });
   });

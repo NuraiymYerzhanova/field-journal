@@ -14,7 +14,7 @@
 
 // Bump this version whenever the cached files change, so old
 // caches are cleaned up on the next activation.
-var CACHE_NAME = 'field-journal-v3';
+var CACHE_NAME = 'field-journal-v4';
 
 // The app shell: everything required to render the interface offline.
 var APP_SHELL = [
@@ -23,6 +23,7 @@ var APP_SHELL = [
   './css/styles.css',
   './js/db.js',
   './js/camera.js',
+  './js/geo.js',
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
